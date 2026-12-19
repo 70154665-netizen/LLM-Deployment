@@ -1,0 +1,48 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: streamlit
+  namespace: llm-deploy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: streamlit
+  template:
+    metadata:
+      labels:
+        app: streamlit
+    spec:
+      containers:
+        - name: streamlit
+          image: YOUR_DOCKERHUB_USER/llm-streamlit:latest
+          ports:
+            - containerPort: 8501
+            - containerPort: 9101
+          envFrom:
+            - configMapRef:
+                name: llm-config
+          env:
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: llm-secrets
+                  key: HF_TOKEN
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: streamlit
+  namespace: llm-deploy
+spec:
+  type: NodePort
+  selector:
+    app: streamlit
+  ports:
+    - name: ui
+      port: 8501
+      targetPort: 8501
+      nodePort: 30851
+    - name: metrics
+      port: 9101
+      targetPort: 9101

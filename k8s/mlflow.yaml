@@ -1,0 +1,37 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  namespace: llm-deploy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      containers:
+        - name: mlflow
+          image: YOUR_DOCKERHUB_USER/llm-mlflow:latest
+          ports:
+            - containerPort: 5000
+            - containerPort: 5001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+  namespace: llm-deploy
+spec:
+  selector:
+    app: mlflow
+  ports:
+    - name: tracking
+      port: 5000
+      targetPort: 5000
+    - name: serving
+      port: 5001
+      targetPort: 5001

@@ -1,0 +1,61 @@
+﻿pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB_USER = 'your-dockerhub-user'
+        IMAGE_TAG      = "${BUILD_NUMBER}"
+        KUBE_NAMESPACE = 'llm-deploy'
+    }
+
+    stages {
+        stage('Checkout code from GitHub') {
+            steps {
+                git branch: 'main', url: 'https://github.com/70154665-netizen/LLM-Deployment.git'
+            }
+        }
+
+        stage('Build Docker images') {
+            steps {
+                sh """
+                    docker build -f docker/Dockerfile.streamlit -t ${DOCKERHUB_USER}/llm-streamlit:${IMAGE_TAG} .
+                    docker build -f docker/Dockerfile.mlflow -t ${DOCKERHUB_USER}/llm-mlflow:${IMAGE_TAG} .
+                """
+            }
+        }
+
+        stage('Run tests') {
+            steps {
+                sh """
+                    python3 -m py_compile app/streamlit_app.py app/ingest.py mlflow/train_register.py
+                    kubectl version --client
+                """
+            }
+        }
+
+        stage('Push images to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                    sh """
+                        echo "$PASS" | docker login -u "$USER" --password-stdin
+                        docker push ${DOCKERHUB_USER}/llm-streamlit:${IMAGE_TAG}
+                        docker push ${DOCKERHUB_USER}/llm-mlflow:${IMAGE_TAG}
+                    """
+                }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh """
+                    kubectl apply -f k8s/namespace.yaml
+                    kubectl apply -f k8s/configmap-secrets.yaml
+                    kubectl apply -f k8s/chromadb.yaml
+                    kubectl apply -f k8s/mlflow.yaml
+                    kubectl set image deployment/streamlit streamlit=${DOCKERHUB_USER}/llm-streamlit:${IMAGE_TAG} -n ${KUBE_NAMESPACE} || kubectl apply -f k8s/streamlit.yaml
+                    kubectl apply -f k8s/monitoring.yaml
+                    kubectl rollout status deployment/streamlit -n ${KUBE_NAMESPACE} --timeout=300s
+                """
+            }
+        }
+    }
+}

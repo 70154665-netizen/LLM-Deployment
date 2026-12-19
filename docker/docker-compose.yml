@@ -1,0 +1,73 @@
+﻿services:
+  chromadb:
+    image: chromadb/chroma:0.5.15
+    container_name: chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    networks:
+      - llm_net
+
+  mlflow:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.mlflow
+    container_name: mlflow
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    networks:
+      - llm_net
+
+  streamlit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.streamlit
+    container_name: streamlit
+    ports:
+      - "8501:8501"
+      - "9101:9101"
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - MLFLOW_SERVING_URL=http://mlflow:5001/invocations
+      - METRICS_PORT=9101
+    depends_on:
+      - chromadb
+      - mlflow
+    networks:
+      - llm_net
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - llm_net
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+    networks:
+      - llm_net
+
+volumes:
+  chroma_data:
+  mlflow_artifacts:
+
+networks:
+  llm_net:
+    driver: bridge
