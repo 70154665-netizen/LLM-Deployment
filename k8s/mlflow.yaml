@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mlflow
@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: mlflow
-          image: YOUR_DOCKERHUB_USER/llm-mlflow:latest
+          image: y0xx/llm-mlflow:latest
           ports:
             - containerPort: 5000
             - containerPort: 5001

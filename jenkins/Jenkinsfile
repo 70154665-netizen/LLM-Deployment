@@ -1,8 +1,8 @@
-﻿pipeline {
+pipeline {
     agent any
 
     environment {
-        DOCKERHUB_USER = 'your-dockerhub-user'
+        DOCKERHUB_USER = 'y0xx'
         IMAGE_TAG      = "${BUILD_NUMBER}"
         KUBE_NAMESPACE = 'llm-deploy'
     }

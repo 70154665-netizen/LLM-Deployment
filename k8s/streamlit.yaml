@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: streamlit
@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: streamlit
-          image: YOUR_DOCKERHUB_USER/llm-streamlit:latest
+          image: y0xx/llm-streamlit:latest
           ports:
             - containerPort: 8501
             - containerPort: 9101
